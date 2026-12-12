@@ -8,7 +8,7 @@ except ImportError:
 import ujson as json
 
 import breadcrumb
-from display import layout
+from display import layout, layout_common
 from marketplaces.base import MarketplaceError
 from marketplaces.registry import available_marketplaces, build_enabled_clients, has_configured_marketplace
 from utils.time_sync import today_local_bounds
@@ -178,12 +178,19 @@ class StatsEngine:
         self._mp_test_override = dict(cfg["display"].get("mp_test_override") or {})
         # Мигание надписи "FBS" (галочка «Flash FBS уведомление» в /advanced +
         # fbs_flash.* в layout.txt): когда включено и есть несобранные FBS-заказы,
-        # надпись мигает с периодом fbs_flash.interval_sec. _flash_on — текущая
+        # надпись мигает: on_sec горит / off_sec не горит (fbs_flash.* в
+        # layout.txt). _flash_on — текущая
         # фаза (True — надпись рисуется), _flash_next_ms — момент следующего
         # переключения (шкала time.ticks_ms). Тик — в run() (250-мс порции сна
         # до следующего опроса), перерисовка — только на переключении фазы.
         self._flash_on = True
         self._flash_next_ms = None
+        # Режим надписи из layout.txt (fbs_flash.flash): True — мигать,
+        # False — ровно показывать при наличии FBS-заказов. Обновляется при
+        # каждой перерисовке (перерисовка случается и при сохранении раскладки
+        # из веба — так правка поля подхватывается сразу, не дожидаясь опроса);
+        # тик мигания использует последнее прочитанное значение.
+        self._flash_mode = True
         # Последняя посчитанная в _redraw сумма несобранных FBS — гейт мигания
         # смотрит именно на неё (а не на self.per_marketplace напрямую), чтобы
         # тестовые поля «Тест: FBS» в /advanced запускали мигание ровно так
@@ -224,28 +231,37 @@ class StatsEngine:
             return False
         return self._fbs_total > 0
 
-    def _flash_interval_sec(self):
-        """Период мигания из layout.txt (fbs_flash.interval_sec), с защитой
-        от глупых значений (1..60 с). Читаем файл только при переключении —
+    def _flash_period_ms(self, phase_on):
+        """Длительность текущей фазы мигания из layout.txt: on_sec — сколько
+        секунд надпись горит, off_sec — сколько не горит. С защитой от глупых
+        значений (1..60 с). Читаем файл только при переключении/активации —
         не на каждом 250-мс тике."""
-        from display import layout_common
-
         cfg = layout_common.LAYOUT.get()
-        interval = layout_common.LAYOUT.cfg_int(cfg, "fbs_flash.interval_sec")
-        return max(1, min(60, interval))
+        sec = layout_common.LAYOUT.cfg_int(cfg, "fbs_flash.on_sec" if phase_on else "fbs_flash.off_sec")
+        return max(1, min(60, sec)) * 1000
 
     def tick_flash(self):
         """Вызывается из run() каждые 250 мс: True — фаза мигания переключилась
         и экрану нужна перерисовка. Когда мигание больше не нужно (галочка
-        выключена / FBS-заказы собраны) — сбрасывает фазу в «вкл» и молчит."""
+        выключена / FBS-заказы собраны) — сбрасывает фазу в «вкл» и молчит.
+        В режиме «ровно показывать» (fbs_flash.flash = 0) не переключается
+        вовсе — надпись держится статичной, тик не плодит перерисовок.
+        При первой активации дедлайн ставится на фазу «горит» (on_sec) и
+        переключения не происходит — надпись сразу видна и горит отсчитанный
+        период, а не гаснет в первый же тик."""
         if not self._fbs_flash_active():
             self._flash_on = True
             self._flash_next_ms = None
             return False
+        if not self._flash_mode:
+            return False
         now = time.ticks_ms()
-        if self._flash_next_ms is None or time.ticks_diff(now, self._flash_next_ms) >= 0:
-            self._flash_next_ms = time.ticks_add(now, self._flash_interval_sec() * 1000)
+        if self._flash_next_ms is None:
+            self._flash_next_ms = time.ticks_add(now, self._flash_period_ms(self._flash_on))
+            return False
+        if time.ticks_diff(now, self._flash_next_ms) >= 0:
             self._flash_on = not self._flash_on
+            self._flash_next_ms = time.ticks_add(now, self._flash_period_ms(self._flash_on))
             return True
         return False
 
