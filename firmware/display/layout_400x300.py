@@ -178,6 +178,19 @@ def check_new_background():
     for name in names:
         src = ASSETS_DIR + "/" + name
         try:
+            # Размер — из заголовка (IHDR) ДО полного декода: попиксельный
+            # цикл на плате идёт десятки секунд, а на мегапиксельных PNG —
+            # минуты с заблокированным event loop (HW-подтверждено: reset по
+            # watchdog при загрузке фона через веб). Чужой размер отсекается
+            # сразу, без декода.
+            pw, ph = png_to_bin.png_size(src)
+            if (pw, ph) != (WIDTH, HEIGHT):
+                print(
+                    "layout_400x300: %s это %dx%d, а нужно %dx%d — пропускаю"
+                    % (name, pw, ph, WIDTH, HEIGHT)
+                )
+                os.remove(src)
+                continue
             w, h, buf = png_to_bin.decode_to_1bpp(src)
             if (w, h) != (WIDTH, HEIGHT):
                 print(

@@ -717,9 +717,45 @@ document.querySelectorAll(".bg-row .bg-upload").forEach((button) => {
       msg.classList.add("error");
       return;
     }
-
-    msg.textContent = "Загружаю и конвертирую...";
     msg.classList.remove("error");
+
+    // Проверки ДО отправки: PNG декодируется на плате сама, и чужой размер
+    // или запредельный вес — это минуты мучений и «Failed to fetch» (см.
+    // комментарий у Request.max_content_length в web_server.py).
+    if (file.size > 1024 * 1024) {
+      msg.textContent =
+        "Файл " + Math.round(file.size / 1024) + " КБ — плата принимает до 1 МБ, уменьши картинку";
+      msg.classList.add("error");
+      return;
+    }
+    const dims = await new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve([img.naturalWidth, img.naturalHeight]);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    });
+    if (!dims) {
+      msg.textContent = "Не смог прочитать картинку — похоже, это не PNG";
+      msg.classList.add("error");
+      return;
+    }
+    const st = await api("/api/state");
+    if (st.display_width && (dims[0] !== st.display_width || dims[1] !== st.display_height)) {
+      msg.textContent =
+        "Картинка " + dims[0] + "x" + dims[1] +
+        ", а экрану нужно ровно " + st.display_width + "x" + st.display_height;
+      msg.classList.add("error");
+      return;
+    }
+
+    msg.textContent = "Загружаю и конвертирую... (на плате это занимает ~10-30 секунд)";
     try {
       // Тело запроса — сырые байты файла (не FormData/multipart) — так
       // проще на плате, см. web_server.py /api/background.
@@ -739,7 +775,10 @@ document.querySelectorAll(".bg-row .bg-upload").forEach((button) => {
         msg.classList.add("error");
       }
     } catch (err) {
-      msg.textContent = "Ошибка: " + err.message;
+      msg.textContent =
+        err.message === "Failed to fetch"
+          ? "Плата не ответила — соединение оборвалось (перезагрузка по watchdog?). Проверь плату и попробуй снова"
+          : "Ошибка: " + err.message;
       msg.classList.add("error");
     }
   });

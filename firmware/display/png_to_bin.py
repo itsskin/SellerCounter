@@ -24,6 +24,32 @@ except ImportError:
 _SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _CHANNELS_BY_COLOR_TYPE = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 
+# Потолок размера картинки для ПОЛНОГО декода на плате: попиксельный цикл
+# на ESP32 — десятки секунд на 400x300 и минуты на мегапиксельных PNG, всё
+# это время event loop заблокирован (watchdog не кормится). Картинки больше
+# отсекаются по заголовку сразу (png_size ниже / проверка в check_new_
+# background), так что декодеру достаются заведомо небольших размеров.
+_MAX_PIXELS = 300_000
+
+
+def png_size(path):
+    """(width, height) только из чанка IHDR — читается сотня байт начала
+    файла, без inflate и попиксельного цикла. Нужен, чтобы check_new_
+    background() отсеивал картинки чужого размера за миллисекунды, а не
+    после полного декода (который на плате может идти минуты и ронять плату
+    по watchdog)."""
+    with open(path, "rb") as f:
+        head = f.read(64)
+    if head[:8] != _SIGNATURE:
+        raise ValueError("не похоже на PNG (нет сигнатуры)")
+    if head[12:16] != b"IHDR":
+        raise ValueError("первый чанк не IHDR — странный файл")
+    width = int.from_bytes(head[16:20], "big")
+    height = int.from_bytes(head[20:24], "big")
+    if width <= 0 or height <= 0:
+        raise ValueError("нулевые размеры в IHDR")
+    return width, height
+
 
 def decode_to_1bpp(path, threshold=128):
     """Возвращает (width, height, bytearray) — 1bpp построчно, MSB первый,
@@ -75,6 +101,11 @@ def decode_to_1bpp(path, threshold=128):
         raise ValueError("interlaced PNG не поддержан — пересохрани картинку без интерлейса")
     if bit_depth != 8:
         raise ValueError("поддержаны только 8 бит/канал, тут %d" % bit_depth)
+    if width * height > _MAX_PIXELS:
+        raise ValueError(
+            "картинка слишком большая (%dx%d = %d пикселей, потолок %d) — "
+            "уменьши её на компьютере" % (width, height, width * height, _MAX_PIXELS)
+        )
 
     channels = _CHANNELS_BY_COLOR_TYPE.get(color_type)
     if channels is None:

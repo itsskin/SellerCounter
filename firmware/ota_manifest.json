@@ -35,10 +35,10 @@
   "display/fonts/verdana_28.py": "78527e93d327267bbd3a1053120b5a2b09a397060cf3bf34bd0a6fa6a3efb441",
   "display/framebuf_sim.py": "2c9f4911c8e0039c6bc0b1ebbba50b0b1710b1eeaefc056bc88db49aa6fe2d63",
   "display/layout.py": "eb8917b23da1e22bd7e45528e560a491b7ef8dc1e55669aff54359de5be71e0f",
-  "display/layout_200x200.py": "66d8da3a479f28fa1708842aace2504d0b6c27c1a724e63ffd5bf3f406a38263",
-  "display/layout_400x300.py": "88a9c917ca8f6794b09b849ac854b9002691eee503e760997d37249535ddb2f2",
+  "display/layout_200x200.py": "4538950b8729b4daf9c4075e6b29a57b440e37a1e74e574ef18f83e06e4e6db9",
+  "display/layout_400x300.py": "22022ddb3f0991d1efa6d0bb6c7b5958997edfbbfee43c9d4cfcc8be0a463d18",
   "display/layout_common.py": "8fe0533850be8d44d559682e390b4737d793f76ea94009b0da1b20d64d8c0232",
-  "display/png_to_bin.py": "f8ecfc29855e0e65fefcbcc41d5773a6b31abdcba1cadfc130617935db8c52d8",
+  "display/png_to_bin.py": "9cefde448bf36b118a78b324caf5809da70ec5a488b1aa6b7697a3f07f213a07",
   "display/qr.py": "63ca55caa7b785c0a47d270f2f2b474cd91f0b6210f8ee31b005cfd3f0d82e31",
   "display/start_screen2_400x300.bin": "5e358394ec737c627ecec88f8687258b9b04e480a5802bb6c844560312b41937",
   "display/start_screen_400x300.bin": "9c3de0c0aadf36ad98cf6c421ff66d54a1280f68cc6b1df058a327993a7d1f2b",
@@ -60,14 +60,14 @@
   "stats_engine.py": "43f2df40d674bca27a5d3ab392064f70b2d80b88aed7d7078bef993478a4946b",
   "utils/http.py": "de8f3b5a2bc492757b5fc041020e369a3fb850556d54b24dc770263f6bf4b218",
   "utils/time_sync.py": "01ceb2b3b2eae1717eef3728c3715992769217f26646ccd3f25392c89842fff9",
-  "web_server.py": "e916205c4223170216e7b59a99730b7710bae8f6e6a79123476745f11b013c05",
+  "web_server.py": "3ec16af7a4fada671bbfa5f3a8aa6d10c10586da1b9909edb95169c01e91d6a7",
   "wifi_manager.py": "3a216ced720cb0bff1546871b62f55d5bcca0cdee2ff6b6586013edbc5fe026f",
-  "www/app.js": "307334252973615ad9ec1f0c99f10b1f91bb6435a8fc28d8a6cacadab614d1ed",
+  "www/app.js": "8832c0d592450c69d2337d48feaabe1ddca2f77e5529de0a683ce0024a9ed17e",
   "www/index.html": "4896124cec5d159a21d62b68160e2b6b80f46f943f1dcfe07dd1706a8dfd1bee",
   "www/logo.png": "0c4de6c97edb4333a39af3b0d1083b797d1c059bff4c23f1f6cf5c710614eb3f",
   "www/main.html": "4fcf9840d9977fa09e3f58322d266f666621bfc02f4f82f8bb08b4e9de5d9023",
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 129
+ "version": 130
 }

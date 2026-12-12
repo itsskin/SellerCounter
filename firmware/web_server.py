@@ -25,10 +25,16 @@ from microdot import Microdot, Request, Response
 
 app = Microdot()
 
-# Дефолт microdot — 16КБ на тело запроса, маловато для картинки фона
-# (наши тестовые PNG были 2-6КБ, но с запасом на более сложные макеты).
-Request.max_content_length = 200 * 1024
-Request.max_body_length = 200 * 1024
+# Дефолт microdot — 16КБ на тело запроса, маловато для картинки фона (наши
+# тестовые PNG были 2-6КБ, но с запасом на более сложные макеты). 200КБ
+# (было раньше) тоже не хватило: PNG из фотошопа с прозрачностью легко
+# переваливает за него, а dispatch_request при content_length >
+# max_content_length отдаёт 413 НЕ вычитывая тело — сервер обрывает
+# соединение посреди загрузки и браузер показывает «Failed to fetch» вместо
+# внятной ошибки. 1МБ — с запасом на любой реалистичный 400x300/200x200 PNG
+# (у платы PSRAM); потолок всё равно проверяется и на клиенте, и в эндпоинте.
+Request.max_content_length = 1024 * 1024
+Request.max_body_length = 1024 * 1024
 
 NOTIFICATIONS_DIR = "/notifications"
 PLAYABLE_EXTENSIONS = (".mid", ".midi", ".wav")
@@ -539,7 +545,18 @@ async def api_background(request):
         return {"ok": False, "error": "экран не инициализирован"}, 400
 
     body = request.body
-    if not body or body[:8] != PNG_SIGNATURE:
+    if not body:
+        # Тело не прочитано — файл больше Request.max_content_length (см.
+        # комментарий у поднятого лимита выше). Возвращаем внятную ошибку
+        # вместо «это не PNG»: клиент теперь проверяет размер и до отправки.
+        try:
+            cl = int(request.headers.get("Content-Length") or 0)
+        except ValueError:
+            cl = 0
+        if cl:
+            return {"ok": False, "error": "файл больше 1 МБ — уменьши картинку"}, 400
+        return {"ok": False, "error": "пустой запрос"}, 400
+    if body[:8] != PNG_SIGNATURE:
         return {"ok": False, "error": "это не PNG (нет сигнатуры файла)"}, 400
 
     cfg = _state["cfg"]
