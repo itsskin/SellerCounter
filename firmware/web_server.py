@@ -383,6 +383,7 @@ async def api_settings(request):
     if engine is not None and (
         "show_marketplace_breakdown" in (body.get("display") or {})
         or "visual_alert" in (body.get("display") or {})
+        or "show_ozon_balance" in (body.get("display") or {})
     ):
         try:
             await engine.redraw()

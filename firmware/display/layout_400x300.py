@@ -20,6 +20,9 @@
 #   "orders": int,
 #   "revenue": float,
 #   "ip": str,
+#   "ozon_balance": float | None,  # баланс счёта Ozon («Финансы →
+#   # Баланс»); None — баланс ни разу не получен, строку не рисуем
+#   # (см. balance.* в layout.txt, поля без суффикса разрешения)
 #   # "детализация по маркетплейсам" (см. _draw_marketplace_breakdown) —
 #   # заменяет обычные orders/revenue выше, когда включена:
 #   "show_marketplace_breakdown": bool,
@@ -481,6 +484,16 @@ def update_numbers(fb, data):
                 LAYOUT.cfg_int(cfg, res_key("fbs_label", "y", RES)),
                 scale=fbs_scale,
             )
+
+    # Баланс счёта Ozon («Финансы → Баланс», /v1/finance/balance) — строка
+    # под числом заказов на «Итогах», в стиле выручки: крупная часть + мелкий
+    # хвост «K»/«M» (порог сокращения общий с выручкой, revenue.abbrev_from —
+    # тот же приём, что у mp_total_revenue выше). Поля balance.* БЕЗ
+    # суффикса разрешения — элемент существует только на 400x300. None в
+    # data (галочка «Отображать текущий баланс Ozon» в /advanced выключена,
+    # либо баланс ни разу не получен и кэша нет) — строка не рисуется.
+    if not breakdown and data.get("ozon_balance") is not None and LAYOUT.cfg_bool(cfg, "balance.show"):
+        _draw_revenue(fb, cfg, data["ozon_balance"], lambda f: "balance." + f)
 
 
 def render(fb, data):

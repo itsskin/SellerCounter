@@ -91,6 +91,7 @@ function renderSettings(state) {
   document.getElementById("set-visual-alert").checked = !!(state.display && state.display.visual_alert);
   document.getElementById("set-yesterday").checked = (state.debug_day_offset || 0) !== 0;
   document.getElementById("set-fbs-reminder").checked = !!(state.display && state.display.show_fbs_reminder);
+  document.getElementById("set-ozon-balance").checked = !!(state.display && state.display.show_ozon_balance);
   document.getElementById("set-marketplace-breakdown").checked = !!(state.display && state.display.show_marketplace_breakdown);
 
   // Чекбокс "выключить звук" — инверсия buzzer.enabled (checked = звук
@@ -975,6 +976,23 @@ document.getElementById("set-fbs-reminder").addEventListener("change", async (ev
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ display: { show_fbs_reminder: ev.target.checked } }),
+    });
+    msg.textContent = "Сохранено";
+    msg.classList.remove("error");
+  } catch (err) {
+    msg.textContent = "Ошибка: " + err.message;
+    msg.classList.add("error");
+  }
+  setTimeout(() => (msg.textContent = ""), 3000);
+});
+
+document.getElementById("set-ozon-balance").addEventListener("change", async (ev) => {
+  const msg = document.getElementById("ozon-balance-msg");
+  try {
+    await api("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ display: { show_ozon_balance: ev.target.checked } }),
     });
     msg.textContent = "Сохранено";
     msg.classList.remove("error");

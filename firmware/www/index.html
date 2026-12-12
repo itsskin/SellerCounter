@@ -109,6 +109,18 @@
       пропадает, когда таких заказов нет.
     </p>
     <p id="fbs-reminder-msg" class="msg"></p>
+    <label class="checkbox">
+      <input type="checkbox" id="set-ozon-balance">
+      Отображать текущий баланс Ozon
+    </label>
+    <p class="hint">
+      Строка с текущим балансом счёта Ozon («Финансы → Баланс» в личном
+      кабинете) под числом заказов на экране «Итоги». Обновляется при каждом
+      опросе маркетплейсов; если API баланса не ответил и предыдущего
+      значения нет, строка скрывается. Позицию и шрифт строки можно подвинуть
+      в редакторе раскладки ниже.
+    </p>
+    <p id="ozon-balance-msg" class="msg"></p>
   </section>
 
   <section id="notifications-section" class="card">

@@ -19,7 +19,7 @@ from marketplaces.base import MarketplaceClient, MarketplaceError
 import time
 
 from utils.http import request_json
-from utils.time_sync import today_utc_bounds_z
+from utils.time_sync import today_local_bounds, today_utc_bounds_z
 
 # /v4/posting/fbs/list вместо v3 с 2026-10-19: /v3/posting/fbs/list часами
 # отдавал HTTP 429 "rate limit per second" с `retry-after: 0` и
@@ -50,6 +50,15 @@ FBS_MAX_PAGES = 5
 FBO_URL = "https://api-seller.ozon.ru/v3/posting/fbo/list"
 FBO_LIST_LIMIT = 100
 CANCELLED_STATUS = "cancelled"
+# Баланс счёта продавца — раздел «Финансы → Баланс» личного кабинета.
+# Официальный метод из docs.ozon.ru/api/seller/ (категория BetaMethod,
+# обсуждение: https://dev.ozon.ru/community/1732-Novyi-metod-polucheniia-dannykh-po-balansu/).
+# Тело запроса — период date_from/date_to в формате YYYY-MM-DD (максимум
+# 30 дней между датами); баланс «сейчас» — total.closing_balance («баланс
+# на конец периода») на конец периода, оканчивающегося сегодня. Тело ответа
+# БЕЗ обёртки "result" — корневой объект {"cashflows": ..., "total": ...}
+# (сверено со схемой OpenAPI v1GetFinanceBalanceV1Response).
+BALANCE_URL = "https://api-seller.ozon.ru/v1/finance/balance"
 # Статусы FBS-отправления, при которых продавец ЕЩЁ должен его физически
 # собрать — используется только для счётчика напоминания "Собрать FBS"
 # (см. "fbs_orders" в fetch_daily_stats), не для orders/revenue (там считаем
@@ -91,6 +100,11 @@ PENDING_FBS_STATUS = "awaiting_packaging"
 # рабочий канал при этом остаётся полностью свежим.
 _last_good_fbs = {}
 _last_good_fbo = {}
+# ...и Balance — третий НЕЗАВИСИМЫЙ запрос цикла: при его сбое (метод в
+# статусе Beta, лимиты у Ozon бывают капризными) строка баланса на экране
+# не гаснет, а показывает последнее успешное значение — тот же принцип,
+# что у FBS/FBO выше. None, если успешных значений ещё не было.
+_last_good_balance = {}
 
 
 
@@ -181,6 +195,19 @@ class OzonClient(MarketplaceClient):
             # тут ещё раз на уровне канала).
             raise MarketplaceError("FBS: %s; FBO: %s" % (fbs_error, fbo_error))
 
+        # Баланс — ТРЕТИЙ независимый запрос (см. _fetch_balance): его сбой
+        # не должен ни ронять опрос, ни обнулять строку на экране — при
+        # ошибке берём последнее успешное значение (None, если его ещё не
+        # было, тогда stats_engine скроет строку), а причину показываем в
+        # partial_error — как у FBS/FBO выше.
+        try:
+            balance = self._fetch_balance(headers)
+            _last_good_balance[self.key] = balance
+            balance_error = None
+        except MarketplaceError as exc:
+            balance = _last_good_balance.get(self.key)
+            balance_error = exc
+
         result = {
             "orders": fbs_count + fbo_count,
             "revenue": fbs_revenue + fbo_revenue,
@@ -202,7 +229,17 @@ class OzonClient(MarketplaceClient):
             # отсутствие как 0.
             "fbs_orders": fbs_pending,
         }
-        if fbs_error is not None or fbo_error is not None or pending_error is not None:
+        # Баланса может вообще не быть (первый опрос, запрос упал, кэма ещё
+        # нет) — тогда ключа в словаре НЕТ (не 0!): stats_engine по
+        # отсутствию ключа решает, рисовать ли строку баланса на экране.
+        if balance is not None:
+            result["balance"] = balance
+        if (
+            fbs_error is not None
+            or fbo_error is not None
+            or pending_error is not None
+            or balance_error is not None
+        ):
             # Ровно ОДИН канал упал (оба сразу — см. raise выше) — это уже
             # не "всё в порядке", хоть и не повод отбрасывать данные
             # рабочего канала (см. комментарий у _last_good_fbs/_last_good_fbo
@@ -224,6 +261,8 @@ class OzonClient(MarketplaceClient):
                 parts.append("FBO: %s" % fbo_error)
             if pending_error is not None:
                 parts.append("несобранные заказы: %s" % pending_error)
+            if balance_error is not None:
+                parts.append("баланс: %s" % balance_error)
             result["partial_error"] = "; ".join(parts)
         return result
 
@@ -298,6 +337,41 @@ class OzonClient(MarketplaceClient):
         # у v2) — см. комментарий у FBO_URL выше.
         postings = data.get("postings", [])
         return _sum_postings(postings)
+
+    def _fetch_balance(self, headers):
+        """Баланс счёта «сейчас» (раздел «Финансы → Баланс» кабинета).
+
+        Метод принимает период date_from/date_to (YYYY-MM-DD, максимум 30
+        дней); баланс на КОНЕЦ периода — total.closing_balance. Для «сейчас»
+        берём период в один день: date_from == date_to == сегодня (локальные
+        сутки, тот же timezone/day_offset, что и у остальных методов) —
+        opening_balance/начисления/выплаты за период нам не нужны.
+
+        Возвращает float (рубли). При валюте, отличной от RUB, — значение как
+        есть с предупреждением в консоль: проект везде предполагает рубли
+        (выручка/заказы), молча пересчитывать в рубли по курсу из воздуха
+        нельзя."""
+        _, _, date_str = today_local_bounds(
+            self.settings.get("timezone_offset_hours", 3),
+            self.settings.get("day_offset", 0),
+        )
+        body = {"date_from": date_str, "date_to": date_str}
+        time.sleep_ms(_BETWEEN_REQUESTS_MS)
+        data = _post_json(BALANCE_URL, headers, body)
+        # Схема OpenAPI описывает корневой объект {"cashflows", "total"}, но
+        # часть методов Ozon исторически оборачивает тело в "result" (см.
+        # историю FBO v2 выше) — на всякий случай читаем оба варианта.
+        total = data.get("total")
+        if total is None:
+            total = (data.get("result") or {}).get("total")
+        closing = (total or {}).get("closing_balance") or {}
+        currency = closing.get("currency_code", "RUB")
+        if currency != "RUB":
+            print("ozon: баланс в валюте %s — показываем как есть" % currency)
+        try:
+            return float(closing.get("value", 0))
+        except (TypeError, ValueError):
+            return 0.0
 
 
 def _sum_postings(postings):

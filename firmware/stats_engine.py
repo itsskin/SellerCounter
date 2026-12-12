@@ -144,7 +144,12 @@ class StatsEngine:
         # не дожидаясь настоящего опроса (см. run()). Файла ещё нет (первое
         # включение платы вообще) — просто нули, как и раньше.
         cached_latest, cached_per_marketplace = _read_last_stats()
-        self.latest = cached_latest or {"orders": 0, "revenue": 0.0, "fbs_orders": 0}
+        self.latest = cached_latest or {
+            "orders": 0,
+            "revenue": 0.0,
+            "fbs_orders": 0,
+            "ozon_balance": None,
+        }
         self.last_errors = {}
         # Разбивка последнего опроса по каждому маркетплейсу отдельно —
         # {id: {"name", "orders", "revenue", "error", "updated_at"}}.
@@ -292,6 +297,15 @@ class StatsEngine:
             mp_orders = 0
             mp_revenue = 0.0
             mp_fbs_orders = 0
+            # Баланс счёта (есть только у Ozon, см. marketplaces/ozon.py
+            # _fetch_balance) — суммируется по магазинам площадки так же,
+            # как выручка: у каждого магазина свой счёт/Client-Id. mp_has_
+            # balance отличается от «баланс == 0»: ключа balance в
+            # per_marketplace нет вообще, если баланс ни разу не получен —
+            # тогда строка баланса на экране не рисуется (не показывается
+            # misleading-ноль).
+            mp_balance = 0.0
+            mp_has_balance = False
             shop_errors = []
             mp_name = shops[0].name
             # .title()/.capitalize() нет в MicroPython — вручную: первая
@@ -322,6 +336,9 @@ class StatsEngine:
                         mp_orders += last_good["orders"]
                         mp_revenue += last_good["revenue"]
                         mp_fbs_orders += last_good.get("fbs_orders", 0)
+                        if last_good.get("balance") is not None:
+                            mp_balance += last_good["balance"]
+                            mp_has_balance = True
                     await asyncio.sleep_ms(0)
                     continue
 
@@ -331,6 +348,10 @@ class StatsEngine:
                     mp_orders += stats["orders"]
                     mp_revenue += stats["revenue"]
                     mp_fbs_orders += stats.get("fbs_orders", 0)
+                    shop_balance = stats.get("balance")
+                    if shop_balance is not None:
+                        mp_balance += shop_balance
+                        mp_has_balance = True
                     print(
                         "[stats %s]   %s (%s): %d заказ(ов), %.2f руб"
                         % (client_ts, client.name, client.key, stats["orders"], stats["revenue"])
@@ -339,6 +360,7 @@ class StatsEngine:
                         "orders": stats["orders"],
                         "revenue": stats["revenue"],
                         "fbs_orders": stats.get("fbs_orders", 0),
+                        "balance": stats.get("balance"),
                     }
                     # Успешный запрос — прошлый бан (если был) точно снят.
                     self._retry_not_before_by_shop.pop(client.key, None)
@@ -382,6 +404,9 @@ class StatsEngine:
                         mp_orders += last_good["orders"]
                         mp_revenue += last_good["revenue"]
                         mp_fbs_orders += last_good.get("fbs_orders", 0)
+                        if last_good.get("balance") is not None:
+                            mp_balance += last_good["balance"]
+                            mp_has_balance = True
                 # Пауза между запросами К ОДНОЙ И ТОЙ ЖЕ площадке (несколько
                 # магазинов = несколько запросов подряд с одного IP) — чтобы
                 # не словить rate limit, реально случалось с Wildberries
@@ -412,6 +437,12 @@ class StatsEngine:
                 "error": "; ".join(shop_errors) if shop_errors else None,
                 "updated_at": _now_hms(self.cfg.get("timezone_offset_hours", 3)),
             }
+            # Баланс — только если его хотя бы раз успешно получили (см.
+            # mp_has_balance выше): у площадок без баланса (WB/Yandex) ключа
+            # в записи нет вообще, веб-интерфейс и экран не получают ложного
+            # «0 ₽».
+            if mp_has_balance:
+                per_marketplace[mp_id]["balance"] = mp_balance
             if shop_errors:
                 errors[mp_id] = "; ".join(shop_errors)
 
@@ -477,7 +508,18 @@ class StatsEngine:
         # оно должно появляться само, когда за сегодня реально есть хотя бы
         # один несобранный FBS-заказ, и пропадать, когда их нет.
         total_fbs_orders = sum(entry.get("fbs_orders", 0) for entry in per_marketplace.values())
-        self.latest = {"orders": total_orders, "revenue": total_revenue, "fbs_orders": total_fbs_orders}
+        # Баланс Ozon для строки на экране «Итоги» (см. balance.* в
+        # layout.txt и layout_400x300.update_numbers). None — баланс ни
+        # разу не получен (площадка не настроена / API молчит и кэма нет) —
+        # строка не рисуется. Живёт в self.latest, чтобы переживать
+        # перезагрузку вместе с кэшем на флеш (STATS_CACHE_PATH).
+        ozon_balance = (per_marketplace.get("ozon") or {}).get("balance")
+        self.latest = {
+            "orders": total_orders,
+            "revenue": total_revenue,
+            "fbs_orders": total_fbs_orders,
+            "ozon_balance": ozon_balance,
+        }
         # На флеш — чтобы после следующей перезагрузки (см. __init__/run())
         # сразу было что показать, не дожидаясь нового настоящего опроса.
         _write_last_stats(self.latest, per_marketplace)
@@ -495,7 +537,16 @@ class StatsEngine:
         # заполнен, на экране заставка (см. show_start_screen в _redraw), и
         # когда ключи появятся, экран должен сменить её на обычный, даже если
         # реальные цифры так и остались нулевыми (нет заказов сегодня).
-        current = (total_orders, total_revenue, total_fbs_orders, has_configured_marketplace(self.cfg))
+        # ozon_balance — в сравнении обязательно: баланс меняется от каждой
+        # выплаты/начисления, и без него экран не перерисовался бы в момент
+        # изменения баланса, хотя self.latest уже содержит верные данные.
+        current = (
+            total_orders,
+            total_revenue,
+            total_fbs_orders,
+            ozon_balance,
+            has_configured_marketplace(self.cfg),
+        )
         if current != self._displayed:
             await self._redraw()
             self._displayed = current
@@ -645,6 +696,17 @@ class StatsEngine:
             "revenue": revenue_override if revenue_override else (
                 sum(e.get("revenue", 0) for _, e in totals_entries)
                 if totals_from_columns else self.latest["revenue"]
+            ),
+            # Баланс счёта Ozon (None — не рисовать строку; см. poll_once).
+            # Галочка «Отображать текущий баланс Ozon» в /advanced
+            # (cfg["display"]["show_ozon_balance"], по умолчанию выключена)
+            # — при выключенной строки нет вовсе, даже если баланс известен.
+            # Тестовыми оверрайдами веба НЕ подменяется — это не заказы и не
+            # выручка, а состояние счёта, его «тест» был бы бессмысленен.
+            "ozon_balance": (
+                self.latest.get("ozon_balance")
+                if self.cfg["display"].get("show_ozon_balance", False)
+                else None
             ),
             "ip": self.get_ip() or "",
             "updated_at": _current_time_hhmm(tz),
