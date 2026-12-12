@@ -508,6 +508,21 @@ def update_numbers(fb, data):
     if not breakdown and data.get("ozon_balance") is not None and LAYOUT.cfg_bool(cfg, "balance.show"):
         _draw_revenue(fb, cfg, data["ozon_balance"], lambda f: "balance." + f)
 
+    # Мигающая надпись "FBS" (галочка «Flash FBS уведомление» в /advanced +
+    # fbs_flash.* в layout.txt): рисуется только в фазе «вкл» мигания, когда
+    # есть несобранные FBS-заказы — флаг data["fbs_flash"] ставит
+    # stats_engine (переключение фаз — в его run()). Полей без суффикса
+    # разрешения: только 400x300, как у balance.*.
+    if not breakdown and data.get("fbs_flash") and LAYOUT.cfg_bool(cfg, "fbs_flash.show"):
+        flash_text = LAYOUT.cfg_text(cfg, "fbs_flash.text")
+        if flash_text:
+            flash_font, flash_scale = resolve_font(LAYOUT.cfg_str(cfg, "fbs_flash.font"))
+            custom_font.draw_text_centered(
+                fb, flash_font, flash_text,
+                LAYOUT.cfg_int(cfg, "fbs_flash.x"), LAYOUT.cfg_int(cfg, "fbs_flash.y"),
+                scale=flash_scale,
+            )
+
 
 def render(fb, data):
     """Полная перерисовка (статика + динамика) — используется при первом

@@ -92,6 +92,7 @@ function renderSettings(state) {
   document.getElementById("set-yesterday").checked = (state.debug_day_offset || 0) !== 0;
   document.getElementById("set-fbs-reminder").checked = !!(state.display && state.display.show_fbs_reminder);
   document.getElementById("set-ozon-balance").checked = !!(state.display && state.display.show_ozon_balance);
+  document.getElementById("set-flash-fbs").checked = !!(state.display && state.display.flash_fbs_label);
   document.getElementById("set-marketplace-breakdown").checked = !!(state.display && state.display.show_marketplace_breakdown);
 
   // Чекбокс "выключить звук" — инверсия buzzer.enabled (checked = звук
@@ -1107,6 +1108,24 @@ document.getElementById("set-ozon-balance").addEventListener("change", async (ev
       body: JSON.stringify({ display: { show_ozon_balance: ev.target.checked } }),
     });
     msg.textContent = "Сохранено и перерисовано";
+    msg.classList.remove("error");
+    refreshPreview();
+  } catch (err) {
+    msg.textContent = "Ошибка: " + err.message;
+    msg.classList.add("error");
+  }
+  setTimeout(() => (msg.textContent = ""), 3000);
+});
+
+document.getElementById("set-flash-fbs").addEventListener("change", async (ev) => {
+  const msg = document.getElementById("flash-fbs-msg");
+  try {
+    await api("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ display: { flash_fbs_label: ev.target.checked } }),
+    });
+    msg.textContent = "Сохранено";
     msg.classList.remove("error");
     refreshPreview();
   } catch (err) {

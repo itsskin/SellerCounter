@@ -393,6 +393,7 @@ async def api_settings(request):
         or "visual_alert" in (body.get("display") or {})
         or "show_ozon_balance" in (body.get("display") or {})
         or "show_fbs_reminder" in (body.get("display") or {})
+        or "flash_fbs_label" in (body.get("display") or {})
     ):
         try:
             await engine.redraw()

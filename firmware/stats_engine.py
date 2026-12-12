@@ -176,6 +176,14 @@ class StatsEngine:
         # cfg["display"]["mp_test_override"] (сохраняет web_server.py) и
         # читается при старте — переживает перезагрузку.
         self._mp_test_override = dict(cfg["display"].get("mp_test_override") or {})
+        # Мигание надписи "FBS" (галочка «Flash FBS уведомление» в /advanced +
+        # fbs_flash.* в layout.txt): когда включено и есть несобранные FBS-заказы,
+        # надпись мигает с периодом fbs_flash.interval_sec. _flash_on — текущая
+        # фаза (True — надпись рисуется), _flash_next_ms — момент следующего
+        # переключения (шкала time.ticks_ms). Тик — в run() (250-мс порции сна
+        # до следующего опроса), перерисовка — только на переключении фазы.
+        self._flash_on = True
+        self._flash_next_ms = None
 
     async def run(self):
         if self.next_poll_in_sec() > 0:
@@ -193,7 +201,48 @@ class StatsEngine:
             except Exception as exc:
                 print("stats_engine: unexpected error:", exc)
             await self._daily_full_refresh_if_due()
-            await asyncio.sleep(self.cfg.get("poll_interval_sec", 60))
+            # Сон до следующего опроса разбит на 250-мс порции: между ними
+            # тикает мигание надписи "FBS" (tick_flash -> перерисовка только
+            # на переключении фазы). Сам интервал опроса не меняется.
+            wait_sec = max(1, int(self.cfg.get("poll_interval_sec", 60)))
+            for _ in range(wait_sec * 4):
+                await asyncio.sleep(0.25)
+                if self.tick_flash():
+                    await self._redraw()
+
+    def _fbs_flash_active(self):
+        """Мигание нужно вообще: галочка включена И есть хотя бы один
+        несобранный FBS-заказ (то же условие, что и у напоминания
+        «Собрать FBS» — без заказов мигать нечему)."""
+        if not self.cfg["display"].get("flash_fbs_label", False):
+            return False
+        total_fbs = sum(e.get("fbs_orders", 0) for e in self.per_marketplace.values())
+        return total_fbs > 0
+
+    def _flash_interval_sec(self):
+        """Период мигания из layout.txt (fbs_flash.interval_sec), с защитой
+        от глупых значений (1..60 с). Читаем файл только при переключении —
+        не на каждом 250-мс тике."""
+        from display import layout_common
+
+        cfg = layout_common.LAYOUT.get()
+        interval = layout_common.LAYOUT.cfg_int(cfg, "fbs_flash.interval_sec")
+        return max(1, min(60, interval))
+
+    def tick_flash(self):
+        """Вызывается из run() каждые 250 мс: True — фаза мигания переключилась
+        и экрану нужна перерисовка. Когда мигание больше не нужно (галочка
+        выключена / FBS-заказы собраны) — сбрасывает фазу в «вкл» и молчит."""
+        if not self._fbs_flash_active():
+            self._flash_on = True
+            self._flash_next_ms = None
+            return False
+        now = time.ticks_ms()
+        if self._flash_next_ms is None or time.ticks_diff(now, self._flash_next_ms) >= 0:
+            self._flash_next_ms = time.ticks_add(now, self._flash_interval_sec() * 1000)
+            self._flash_on = not self._flash_on
+            return True
+        return False
 
     async def _daily_full_refresh_if_due(self):
         """Раз в сутки (после full_refresh_hour, см. display/base.py) перерисовывает
@@ -708,6 +757,9 @@ class StatsEngine:
                 if self.cfg["display"].get("show_ozon_balance", False)
                 else None
             ),
+            # Мигающая надпись "FBS": True только в фазе «вкл» мигания (см.
+            # tick_flash) — в фазе «выкл» экран рисуется без надписи.
+            "fbs_flash": self._flash_on and self._fbs_flash_active(),
             "ip": self.get_ip() or "",
             "updated_at": _current_time_hhmm(tz),
             "updated_date": _current_date_ddmmyyyy(tz),

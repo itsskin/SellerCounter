@@ -412,6 +412,27 @@ DEFAULTS = {
     "balance.max_width": "370",
     "balance.decimal_font": "orbitron_24",
 
+    # Мигающая надпись "FBS" в правом нижнем углу, когда есть несобранные
+    # FBS-заказы — ТОЛЬКО 400x300 (полей без суффикса разрешения, как у
+    # balance.*). Включается галочкой «Flash FBS уведомление» в /advanced
+    # (cfg["display"]["flash_fbs_label"]); fbs_flash.show — второй, более
+    # жёсткий выключатель. interval_sec — секунд между переключениями
+    # вкл/выкл надписи; тик делает stats_engine.run() (250-мс порции сна
+    # до следующего опроса), перерисовка — только на переключении.
+    "fbs_flash.name": "Мигающая надпись FBS",
+    "fbs_flash.show": "1",
+    "fbs_flash.text": "FBS",
+    "fbs_flash.x": "340",
+    "fbs_flash.y": "255",
+    # НЕ orbitronbold_70, как просили предварительно: семейства orbitron*
+    # в проекте содержат только цифры и .-KM (см. GLYPHS в display/fonts/) —
+    # буквы в них пустые, "FBS" не отрисовалось бы вовсе. verdana_28 — самый
+    # крупный имеющийся шрифт с латиницей/кириллицей. Если захочется именно
+    # Orbitron-начертание для надписи — генерируем отдельное семейство с
+    # буквами из OFL-шрифта (см. assets/generate_orbitronbold_font.py).
+    "fbs_flash.font": "verdana_28",
+    "fbs_flash.interval_sec": "2",
+
     # Экран "детализация по маркетплейсам" — ТОЛЬКО 400x300 (см.
     # cfg["display"]["show_marketplace_breakdown"], display/layout_400x300
     # ._draw_marketplace_breakdown()), поэтому поля тут БЕЗ суффикса
@@ -577,6 +598,31 @@ fbs_label.x.400x300 = {fbs_label.x.400x300}  # центр по X, 400x300
 fbs_label.y.400x300 = {fbs_label.y.400x300}  # центр по Y, 400x300
 fbs_label.font.400x300 = {fbs_label.font.400x300}  # шрифт (нужна кириллица и "|"), 400x300
 fbs_label.text.400x300 = {fbs_label.text.400x300}  # заголовок строки, дальше дописывается "Ozon 1 | ..."
+
+# Баланс счёта Ozon («Финансы → Баланс», /v1/finance/balance) — строка под
+# числом заказов на «Итогах». Только 400x300, поэтому поля БЕЗ суффикса
+# разрешения. Формат как у выручки: крупная часть + мелкий хвост «K»/«M»
+# (порог сокращения общий — revenue.abbrev_from). Рисуется только при
+# включённой галочке «Отображать текущий баланс Ozon» в /advanced.
+balance.name = {balance.name}  # название для человека, на экран не влияет
+balance.show = {balance.show}  # рисовать (0/1) — самый жёсткий выключатель строки
+balance.x = {balance.x}  # центр по X
+balance.y = {balance.y}  # центр по Y (под числом заказов; там же "Собрать FBS")
+balance.font = {balance.font}  # шрифт/размер
+balance.max_width = {balance.max_width}  # ширина до сокращения в "K"/"M"
+balance.decimal_font = {balance.decimal_font}  # шрифт хвоста сокращения
+
+# Мигающая надпись "FBS" в правом нижнем углу, когда есть несобранные FBS-заказы
+# (галочка «Flash FBS уведомление» в /advanced; fbs_flash.show — второй выключатель).
+# Только 400x300, поэтому поля без суффикса разрешения. interval_sec — секунд
+# между переключениями надписи вкл/выкл.
+fbs_flash.name = {fbs_flash.name}  # название для человека, на экран не влияет
+fbs_flash.show = {fbs_flash.show}  # рисовать (0/1)
+fbs_flash.text = {fbs_flash.text}  # текст надписи (орбитрон: латиница и цифры)
+fbs_flash.x = {fbs_flash.x}  # центр по X
+fbs_flash.y = {fbs_flash.y}  # центр по Y
+fbs_flash.font = {fbs_flash.font}  # шрифт/размер (orbitron* = только цифры! буквы — verdana*)
+fbs_flash.interval_sec = {fbs_flash.interval_sec}  # секунд между миганиями
 
 # ЭКРАН «МАРКЕТЫ» (только 400x300, включается чекбоксом в вебе, не тут) —
 # колонка на каждый видимый маркетплейс: подпись сверху, выручка, заказы,
