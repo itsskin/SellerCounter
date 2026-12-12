@@ -184,6 +184,12 @@ class StatsEngine:
         # до следующего опроса), перерисовка — только на переключении фазы.
         self._flash_on = True
         self._flash_next_ms = None
+        # Последняя посчитанная в _redraw сумма несобранных FBS — гейт мигания
+        # смотрит именно на неё (а не на self.per_marketplace напрямую), чтобы
+        # тестовые поля «Тест: FBS» в /advanced запускали мигание ровно так
+        # же, как заставляют показываться строке «Собрать FBS». До первой
+        # перерисовки — 0 (мигания нет).
+        self._fbs_total = 0
 
     async def run(self):
         if self.next_poll_in_sec() > 0:
@@ -212,12 +218,11 @@ class StatsEngine:
 
     def _fbs_flash_active(self):
         """Мигание нужно вообще: галочка включена И есть хотя бы один
-        несобранный FBS-заказ (то же условие, что и у напоминания
-        «Собрать FBS» — без заказов мигать нечему)."""
+        несобранный FBS-заказ (сумма та же, что у строки «Собрать FBS»,
+        включая тестовые поля веба — без заказов мигать нечему)."""
         if not self.cfg["display"].get("flash_fbs_label", False):
             return False
-        total_fbs = sum(e.get("fbs_orders", 0) for e in self.per_marketplace.values())
-        return total_fbs > 0
+        return self._fbs_total > 0
 
     def _flash_interval_sec(self):
         """Период мигания из layout.txt (fbs_flash.interval_sec), с защитой
@@ -715,6 +720,9 @@ class StatsEngine:
             if m["id"] in per_marketplace and per_marketplace[m["id"]].get("fbs_orders", 0) > 0
         ]
         fbs_total = sum(n for _, n in fbs_by_marketplace)
+        # Гейт мигания «FBS» смотрит на эту же сумму, что и строка «Собрать
+        # FBS» (тестовые поля веба включены — значит включится и мигание).
+        self._fbs_total = fbs_total
         # Заполнено хотя бы одно тестовое поле FBS (даже 0) — строку показываем.
         fbs_test_filled = any(
             e.get("fbs_orders") is not None for e in self._mp_test_override.values()
