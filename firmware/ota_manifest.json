@@ -38,7 +38,7 @@
   "display/layout_200x200.py": "4538950b8729b4daf9c4075e6b29a57b440e37a1e74e574ef18f83e06e4e6db9",
   "display/layout_400x300.py": "22022ddb3f0991d1efa6d0bb6c7b5958997edfbbfee43c9d4cfcc8be0a463d18",
   "display/layout_common.py": "8fe0533850be8d44d559682e390b4737d793f76ea94009b0da1b20d64d8c0232",
-  "display/png_to_bin.py": "9cefde448bf36b118a78b324caf5809da70ec5a488b1aa6b7697a3f07f213a07",
+  "display/png_to_bin.py": "8818a078fcd657122fef598917292a428e1964a2b133a74277fca79b67b95199",
   "display/qr.py": "63ca55caa7b785c0a47d270f2f2b474cd91f0b6210f8ee31b005cfd3f0d82e31",
   "display/start_screen2_400x300.bin": "5e358394ec737c627ecec88f8687258b9b04e480a5802bb6c844560312b41937",
   "display/start_screen_400x300.bin": "9c3de0c0aadf36ad98cf6c421ff66d54a1280f68cc6b1df058a327993a7d1f2b",
@@ -69,5 +69,5 @@
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 130
+ "version": 131
 }
