@@ -706,6 +706,53 @@ document.getElementById("set-partial-update").addEventListener("change", async (
 
 document.getElementById("preview-refresh").addEventListener("click", refreshPreview);
 
+// PNG -> 1bpp-кадр для e-ink в формате firmware/display/png_to_bin.py
+// (MSB-first, бит 1 = тёмный пиксель). Прозрачность компонуется на белом —
+// та же семантика, что у декодера на плате (alpha-blend в белый). Яркость и
+// порог как в png_to_bin: gray = (r*299 + g*587 + b*114) // 1000, < 128.
+// Смысл: canvas декодирует PNG за миллисекунды в браузере, а плата получает
+// готовый кадр — чистый Python-декод реального PNG на плате идёт ~1.5-2 мин
+// и всё это время замораживает веб (HW-подтверждено 2026-12-13).
+async function pngTo1bppFrame(file, w, h) {
+  if (!w || !h) throw new Error("неизвестен размер экрана");
+  let bmp;
+  if (window.createImageBitmap) {
+    bmp = await createImageBitmap(file);
+  } else {
+    bmp = await new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error("не смог прочитать картинку"));
+      };
+      img.src = url;
+    });
+  }
+  if (bmp.width !== w || bmp.height !== h) {
+    throw new Error("картинка " + bmp.width + "x" + bmp.height + ", нужно " + w + "x" + h);
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bmp, 0, 0);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  const rowBytes = (w + 7) >> 3;
+  const out = new Uint8Array(rowBytes * h);
+  for (let i = 0, p = 0; i < px.length; i += 4, p++) {
+    const gray = ((px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000) | 0;
+    if (gray < 128) out[p >> 3] |= 1 << (7 - (p & 7));
+  }
+  return out.buffer;
+}
+
 document.querySelectorAll(".bg-row .bg-upload").forEach((button) => {
   button.addEventListener("click", async () => {
     const row = button.closest(".bg-row");
@@ -755,11 +802,36 @@ document.querySelectorAll(".bg-row .bg-upload").forEach((button) => {
       return;
     }
 
-    msg.textContent = "Загружаю и конвертирую... (на плате это занимает ~10-30 секунд)";
+    // Сначала быстрый путь: конвертация в браузере + готовый 1bpp-кадр
+    // (см. pngTo1bppFrame). Если canvas не справился — старый путь: PNG
+    // целиком на плату (медленно, но работает даже без canvas).
+    const target = row.dataset.target;
+    let ok = false;
+    let canvasErr = null;
+    try {
+      const bin = await pngTo1bppFrame(file, st.display_width, st.display_height);
+      const res = await fetch("/api/background/bin" + (target ? "?target=" + target : ""), {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: bin,
+      });
+      const data = await res.json();
+      ok = !!data.ok;
+      if (!ok) canvasErr = data.error || res.status;
+    } catch (err) {
+      canvasErr = err.message;
+    }
+    if (ok) {
+      msg.textContent = "Фон обновлён";
+      fileInput.value = "";
+      refreshPreview();
+      return;
+    }
+
+    msg.textContent = "Canvas не конвертировал (" + canvasErr + ") — шлю PNG на плату (медленный путь)...";
     try {
       // Тело запроса — сырые байты файла (не FormData/multipart) — так
       // проще на плате, см. web_server.py /api/background.
-      const target = row.dataset.target;
       const res = await fetch("/api/background" + (target ? "?target=" + target : ""), {
         method: "POST",
         headers: { "Content-Type": "application/octet-stream" },
@@ -767,7 +839,7 @@ document.querySelectorAll(".bg-row .bg-upload").forEach((button) => {
       });
       const data = await res.json();
       if (data.ok) {
-        msg.textContent = "Фон обновлён";
+        msg.textContent = "Фон обновлён (конвертация на плате)";
         fileInput.value = "";
         refreshPreview();
       } else {

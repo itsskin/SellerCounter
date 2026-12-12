@@ -601,6 +601,49 @@ async def api_background(request):
     return {"ok": True}
 
 
+@app.route("/api/background/bin", methods=["POST"])
+async def api_background_bin(request):
+    """Готовый 1bpp-кадр из браузера (www/app.js, pngTo1bppFrame): браузер
+    сам декодирует PNG через canvas и кладёт яркостный порог — тот же формат,
+    что выдаёт display/png_to_bin.py (MSB-first, бит 1 = тёмный пиксель).
+    Плата лишь проверяет размер кадра, пишет его в целевой bin и перерисовывает
+    экран. Смысл: чистый Python-декод реального PNG на плате идёт ~1.5-2 мин и
+    всё это время замораживает веб (HW-подтверждено 2026-12-13), а здесь на
+    плату приходит уже готовый кадр за миллисекунды.
+    """
+    display = _state["display"]
+    if display is None:
+        return {"ok": False, "error": "экран не инициализирован"}, 400
+    body = request.body
+    expected = display.width * display.height // 8
+    if len(body) != expected:
+        return {
+            "ok": False,
+            "error": "кадр %d байт, а нужно %d (%dx%d)" % (len(body), expected, display.width, display.height),
+        }, 400
+    cfg = _state["cfg"]
+    layout_mod = layout_module.get_layout(
+        display.width, display.height, cfg["display"].get("layout_override")
+    )
+    breakdown = request.args.get("target") == "breakdown"
+    if breakdown and not hasattr(layout_mod, "BG_BREAKDOWN_PATH"):
+        return {"ok": False, "error": "отдельный фон детализации есть только у макета 400x300"}, 400
+    path = layout_mod.BG_BREAKDOWN_PATH if breakdown else layout_mod.BG_PATH
+    try:
+        with open(path, "wb") as f:
+            f.write(body)
+    except OSError as exc:
+        return {"ok": False, "error": "не смог сохранить кадр: %s" % exc}, 500
+    breadcrumb.mark("background bin applied (%s)" % path)
+    engine = _state["engine"]
+    if engine is not None:
+        try:
+            await engine.redraw()
+        except Exception as exc:
+            print("web_server: не смог перерисовать экран после смены фона bin:", exc)
+    return {"ok": True}
+
+
 def _is_safe_filename(name):
     return bool(name) and "/" not in name and "\\" not in name and not name.startswith(".")
 
