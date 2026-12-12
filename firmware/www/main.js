@@ -772,8 +772,9 @@ document.getElementById("set-fbs-reminder").addEventListener("change", async (ev
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ display: { show_fbs_reminder: ev.target.checked } }),
     });
-    msg.textContent = "Сохранено";
+    msg.textContent = "Сохранено и перерисовано";
     msg.classList.remove("error");
+    refreshPreview();
   } catch (err) {
     msg.textContent = "Ошибка: " + err.message;
     msg.classList.add("error");

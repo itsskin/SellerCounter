@@ -60,14 +60,14 @@
   "stats_engine.py": "43f2df40d674bca27a5d3ab392064f70b2d80b88aed7d7078bef993478a4946b",
   "utils/http.py": "de8f3b5a2bc492757b5fc041020e369a3fb850556d54b24dc770263f6bf4b218",
   "utils/time_sync.py": "01ceb2b3b2eae1717eef3728c3715992769217f26646ccd3f25392c89842fff9",
-  "web_server.py": "16eed4481a6284eb18c86abcbff0092bef437bb7ccd60a6ddf5079bf9b9657e9",
+  "web_server.py": "e916205c4223170216e7b59a99730b7710bae8f6e6a79123476745f11b013c05",
   "wifi_manager.py": "3a216ced720cb0bff1546871b62f55d5bcca0cdee2ff6b6586013edbc5fe026f",
-  "www/app.js": "11040eb433a2ea70f7c121ef14de3aa587f0270fd3a2c383542e788c04c64982",
+  "www/app.js": "307334252973615ad9ec1f0c99f10b1f91bb6435a8fc28d8a6cacadab614d1ed",
   "www/index.html": "4896124cec5d159a21d62b68160e2b6b80f46f943f1dcfe07dd1706a8dfd1bee",
   "www/logo.png": "0c4de6c97edb4333a39af3b0d1083b797d1c059bff4c23f1f6cf5c710614eb3f",
   "www/main.html": "4fcf9840d9977fa09e3f58322d266f666621bfc02f4f82f8bb08b4e9de5d9023",
-  "www/main.js": "bd4040154ee4539d56b63a2535d38d8f47d683d8cacc2ad41851b4d1c8b732b3",
+  "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 128
+ "version": 129
 }

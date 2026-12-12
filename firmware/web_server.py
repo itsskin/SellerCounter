@@ -377,13 +377,16 @@ async def api_settings(request):
             buzzer.legacy = bool(cfg["buzzer"].get("legacy_sound", buzzer.legacy))
     config_module.save(cfg)
     engine = _state["engine"]
-    # Смена режима (визуальное оповещение вкл/выкл) — сразу полное обновление
-    # экрана: set_partial() выше уже сбросил счётчик, так что первый же show()
-    # будет честным полным, остаётся только его вызвать.
+    # Смена режима, МЕНЯЮЩАГО СОДЕРЖИМОЕ ЭКРАНА (галочки «Маркеты»,
+    # «Собрать FBS», баланс Ozon, визуальное оповещение) — сразу перерисовка:
+    # иначе галочка сработала бы только на следующем изменении цифр от опроса,
+    # и пользователь минуту видел бы старую раскладку. set_partial() выше уже
+    # сбросил счётчик для visual_alert, так что первый show() будет честным полным.
     if engine is not None and (
         "show_marketplace_breakdown" in (body.get("display") or {})
         or "visual_alert" in (body.get("display") or {})
         or "show_ozon_balance" in (body.get("display") or {})
+        or "show_fbs_reminder" in (body.get("display") or {})
     ):
         try:
             await engine.redraw()
