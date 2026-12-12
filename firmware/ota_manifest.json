@@ -57,7 +57,7 @@
   "ota.py": "f0029423a1f5b5d3689b549d503a1fc90f6672b1b9e790f431e9609472c41ed8",
   "ota_server.pem": "3efce7ef12450fc53e2d4f822f5033fb3b58b48c5c4de546677dfd2c67191ee7",
   "ota_server_2.pem": "ae64c862f879c9f6abce6b4e225916134196fe77647cc9c6d44bc16f91960faa",
-  "stats_engine.py": "8d11c70f4fe51890506fd0797c9f7b826588bd655901cf25bdaab84eda081e56",
+  "stats_engine.py": "c9b79b56e0b4b883fc44ec8f565f75ae9896e438130f29d95eb2960d31487e63",
   "utils/http.py": "de8f3b5a2bc492757b5fc041020e369a3fb850556d54b24dc770263f6bf4b218",
   "utils/time_sync.py": "01ceb2b3b2eae1717eef3728c3715992769217f26646ccd3f25392c89842fff9",
   "web_server.py": "288d90969625e48b8ca75b2e1b1fee683fb4dacec4c8f5b95a88683de9318820",
@@ -69,5 +69,5 @@
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 135
+ "version": 136
 }

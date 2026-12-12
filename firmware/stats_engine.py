@@ -687,6 +687,18 @@ class StatsEngine:
 
     async def _redraw(self, orders_override=None, revenue_override=None, per_marketplace_override=None):
         tz = self.cfg.get("timezone_offset_hours", 3)
+        # Режим надписи "FBS" из layout.txt (fbs_flash.flash): 1 — мигать
+        # (on_sec/off_sec), 0 — ровно гореть, пока есть FBS-заказы. Читаем при
+        # КАЖДОЙ перерисовке: перерисовка случается и при сохранении раскладки
+        # из веба, так что правка поля подхватывается сразу. В режиме «ровно
+        # гореть» фаза мигания сбрасывается в «вкл», чтобы при возврате к
+        # миганию надпись начиналась с горящей фазы.
+        self._flash_mode = layout_common.LAYOUT.cfg_bool(
+            layout_common.LAYOUT.get(), "fbs_flash.flash"
+        )
+        if not self._flash_mode:
+            self._flash_on = True
+            self._flash_next_ms = None
         if per_marketplace_override is not None:
             # Явный вызов (см. redraw()) обновляет "липкий" оверрайд — в
             # том числе {} (все тестовые поля очищены в вебе), это и есть
@@ -783,7 +795,14 @@ class StatsEngine:
             ),
             # Мигающая надпись "FBS": True только в фазе «вкл» мигания (см.
             # tick_flash) — в фазе «выкл» экран рисуется без надписи.
-            "fbs_flash": self._flash_on and self._fbs_flash_active(),
+            # Мигающая надпись "FBS": в режиме мигания (flash=1) — только в
+            # фазе «вкл», в режиме «ровно гореть» (flash=0) — всегда при
+            # наличии FBS-заказов.
+            "fbs_flash": (
+                (self._flash_on and self._fbs_flash_active())
+                if self._flash_mode
+                else self._fbs_flash_active()
+            ),
             "ip": self.get_ip() or "",
             "updated_at": _current_time_hhmm(tz),
             "updated_date": _current_date_ddmmyyyy(tz),
