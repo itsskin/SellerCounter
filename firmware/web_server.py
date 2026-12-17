@@ -78,7 +78,13 @@ def _public_marketplace(entry):
 
 @app.route("/")
 async def index(request):
-    """Основной интерфейс — упрощённый (www/main.html)."""
+    """Основной интерфейс — упрощённый (www/main.html). С включённой
+    галочкой «Всегда показывать Advanced» (web.always_advanced, на
+    /advanced) корень редиректит на /advanced. Редирект относительный —
+    IP платы динамический, браузер сам подставит текущий адрес."""
+    cfg = _state["cfg"]
+    if (cfg.get("web") or {}).get("always_advanced"):
+        return Response.redirect("/advanced")
     return Response.send_file("/www/main.html", content_type="text/html")
 
 
@@ -133,6 +139,7 @@ async def api_state(request):
             None if ota.last_sources["at"] is None else int(time.time() - ota.last_sources["at"])
         ),
         "auto_update": cfg.get("auto_update", {"enabled": True, "hour": 4}),
+        "web": cfg.get("web", {"always_advanced": False}),
     }
     if engine is not None:
         data["stats"] = engine.latest
@@ -372,6 +379,12 @@ async def api_settings(request):
         if "hour" in incoming:
             current["hour"] = max(0, min(23, int(incoming["hour"])))
         cfg["auto_update"] = current
+    if "web" in body:
+        incoming = body["web"] or {}
+        current = dict(cfg.get("web") or {"always_advanced": False})
+        if "always_advanced" in incoming:
+            current["always_advanced"] = bool(incoming["always_advanced"])
+        cfg["web"] = current
     if "buzzer" in body:
         cfg["buzzer"].update(body["buzzer"])
         buzzer = _state["buzzer"]

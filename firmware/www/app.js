@@ -134,6 +134,9 @@ function renderSettings(state) {
   const autoUpdate = state.auto_update || { enabled: true, hour: 4 };
   document.getElementById("set-auto-update").checked = !!autoUpdate.enabled;
   document.getElementById("set-auto-update-hour").value = autoUpdate.hour ?? 4;
+
+  const web = state.web || {};
+  document.getElementById("set-always-advanced").checked = !!web.always_advanced;
 }
 
 function mpTestField(input) {
@@ -697,6 +700,27 @@ document.getElementById("set-partial-update").addEventListener("change", async (
       body: JSON.stringify({ display: { partial_update: ev.target.checked } }),
     });
     msg.textContent = "Сохранено (следующее обновление экрана — полное)";
+    msg.classList.remove("error");
+  } catch (err) {
+    msg.textContent = "Ошибка: " + err.message;
+    msg.classList.add("error");
+  }
+  setTimeout(() => (msg.textContent = ""), 3000);
+});
+
+// «Всегда показывать Advanced»: корень платы редиректит на /advanced
+// (см. web_server.py, index). Сохраняется сразу при переключении.
+document.getElementById("set-always-advanced").addEventListener("change", async (ev) => {
+  const msg = document.getElementById("always-advanced-msg");
+  try {
+    await api("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ web: { always_advanced: ev.target.checked } }),
+    });
+    msg.textContent = ev.target.checked
+      ? "Сохранено — адрес платы теперь сразу открывает эту страницу"
+      : "Сохранено — адрес платы снова открывает упрощённый интерфейс";
     msg.classList.remove("error");
   } catch (err) {
     msg.textContent = "Ошибка: " + err.message;

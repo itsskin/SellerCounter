@@ -3,7 +3,7 @@
   "boot.py": "c125b2cd03296b74ae2f5eabffe2f33274c3b0aa1fc4f313bdf4839d5eac53d6",
   "breadcrumb.py": "9f0f73d1fd0dfebf62a4dc14ae5fbb11c33d831aebb278b8dc9a9a271d084f41",
   "buzzer.py": "dabf46549376565a4766bc2a63f3f17c7d8922fd40b209baa53ac43b9c8ac818",
-  "config.py": "b0c96162274212b3d81597d1d6388073bdc91bad71a51b200cbce2834f4a31a2",
+  "config.py": "954bc2c6f0233ef3323315024b8254630324862467dfd826841d72fea6530118",
   "display/base.py": "5865e7f162dcb5147afeee2cf394bf7edacf9b55e0178684a39ad6ba52569e55",
   "display/column.png": "668eea8362fc9a3b867e5e53c5fe2417489b9893489237f75db7a0a46f346328",
   "display/custom_font.py": "54bfb6565b83a5d4add40ce577499ceb4e929358aa5650a2aff33851dfb3a653",
@@ -60,14 +60,14 @@
   "stats_engine.py": "c9b79b56e0b4b883fc44ec8f565f75ae9896e438130f29d95eb2960d31487e63",
   "utils/http.py": "de8f3b5a2bc492757b5fc041020e369a3fb850556d54b24dc770263f6bf4b218",
   "utils/time_sync.py": "01ceb2b3b2eae1717eef3728c3715992769217f26646ccd3f25392c89842fff9",
-  "web_server.py": "288d90969625e48b8ca75b2e1b1fee683fb4dacec4c8f5b95a88683de9318820",
+  "web_server.py": "34b471b71ece1e2f4db4e167022fa9657d4a3b533ed67f1f533fedf2eddddf4d",
   "wifi_manager.py": "3a216ced720cb0bff1546871b62f55d5bcca0cdee2ff6b6586013edbc5fe026f",
-  "www/app.js": "114bbbb76008699a482e871bd808cfa8c11e74ea27394ac904a9388d0a6c0bdf",
-  "www/index.html": "8dce6bb5317a25669db6f29fe3cab3716f6b275d0ff48c6248e711ac039a6d4d",
+  "www/app.js": "3cbfd145d608cf2f563fa3da77afa0c25838e8531463811ac89e3e4478875f5a",
+  "www/index.html": "9a99d4111d1408e7c802f958eba5911e8b5d383a32522026cd9187435d6d489d",
   "www/logo.png": "0c4de6c97edb4333a39af3b0d1083b797d1c059bff4c23f1f6cf5c710614eb3f",
   "www/main.html": "4fcf9840d9977fa09e3f58322d266f666621bfc02f4f82f8bb08b4e9de5d9023",
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 136
+ "version": 137
 }
