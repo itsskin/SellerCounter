@@ -54,7 +54,19 @@
   "marketplaces/registry.py": "ba228e3c6ec02c801738dfbd7dd562370962878cb5f8bc900dc8a640a1bde76f",
   "marketplaces/wb.py": "15c70830c890091e2f194114bfa748f89b5a860ca6af0be113df45fc3f0a1fb6",
   "marketplaces/yandex.py": "a6fbea48eefef7cedde1ac655d999c69e1587f68175c4ce57328959e112e0081",
-  "ota.py": "f0029423a1f5b5d3689b549d503a1fc90f6672b1b9e790f431e9609472c41ed8",
+  "notifications/Tada.mid": "eeb2f96e98626457f292eb9f329540d944b28f9c2bb70290d57c67ad3d014a8a",
+  "notifications/bell.mid": "6b611d8d304704281eb7420082e36562fcd2ef8953978da8e47e600c20c1ea39",
+  "notifications/bounce.mid": "813cee3ed49f92808b5853c2c2f2281b51272c85d2ca2cf70dc55976bac7a8ce",
+  "notifications/coin.mid": "6030021b02822d77047342781285722fd7254947d71263450325f1f7e1449ed6",
+  "notifications/fanfare.mid": "b01d8720a643cfad1b2f26bcbfd417231ee92336cec99ee74938c3f5ca3a7421",
+  "notifications/ozon.mid": "ded48d69820c1c6bcce3cfa4918f381d19cccbf4b77385eea9aa7af0d9fa217c",
+  "notifications/ring.mid": "cab2ffceffc4097c20c1271979325d19540ef67c6452c22ec3407927c4d39ae2",
+  "notifications/sale.mid": "5360d6b7c8a6bfd0eda7d6673a423c3c2712fa4c6e736ce07759101134b2f1a4",
+  "notifications/start.mid": "302dfde399cd79c6b2f512eecd382763fbe89954a9705e1023eb78ba1f93037f",
+  "notifications/victory.mid": "b1e232b5c4e9a1cbdf7b152dfe7d6683c66d196f7474c3ccb1c585a2ddf7e764",
+  "notifications/wb.mid": "34746623d8275bf2d869200e63000224480771cf747a0e3c985af7c6fc32bb62",
+  "notifications/yandex.mid": "b23db201dfe07ebdf5a92683994068d4b7587853a23443e0989cebb713c5cbbf",
+  "ota.py": "9039456fc7ea1c09697595a022ab6148c9116cd0d3e504bbd8ceb9792d7dc806",
   "ota_server.pem": "3efce7ef12450fc53e2d4f822f5033fb3b58b48c5c4de546677dfd2c67191ee7",
   "ota_server_2.pem": "ae64c862f879c9f6abce6b4e225916134196fe77647cc9c6d44bc16f91960faa",
   "stats_engine.py": "c9b79b56e0b4b883fc44ec8f565f75ae9896e438130f29d95eb2960d31487e63",
@@ -69,5 +81,5 @@
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 137
+ "version": 138
 }

@@ -17,8 +17,11 @@
 # взять ДО того, как код обновился).
 #
 # Что НЕ обновляется через OTA (см. gen_ota_manifest.py EXCLUDE_PREFIXES) —
-# display/assets/ (свой фон, свои координаты текста — данные пользователя) и
-# notifications/ (свои мелодии).
+# display/assets/ (свой фон, свои координаты текста — данные пользователя).
+# notifications/ наоборот — в манифесте: мелодии из firmware/notifications/
+# дефолтные и идут с прошивкой; добавленные пользователем прямо на плате
+# файлы OTA не трогает (apply() пишет только файлы манифеста, лишнего не
+# удаляет).
 
 import os
 import time
@@ -311,7 +314,10 @@ async def apply(manifest, base_url, progress=None):
 
 # Данные пользователя и служебные файлы — перезаписывать нельзя ни при каких
 # обстоятельствах, даже если они окажутся в чужом файле обновления.
-_PROTECTED_PREFIXES = ("display/assets/", "notifications/")
+# notifications/ уже не защищён: дефолтные мелодии идут с прошивкой и должны
+# ставиться и из .scupd-бандла тоже (свои, добавленные на плате, бандл всё
+# равно не удалит — он пишет только свои файлы).
+_PROTECTED_PREFIXES = ("display/assets/",)
 _PROTECTED_NAMES = ("config.json", "config.json.tmp", "ota_version.txt",
                     "last_stats.json", "last_poll_at.txt")
 
