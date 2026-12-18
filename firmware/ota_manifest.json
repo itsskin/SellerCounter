@@ -50,7 +50,7 @@
   "lib/umidiparser/umidiparser.py": "b7278ef13ede07ea64c9023e2df50aca0a44359e7c11bebd2b36ed6558cc0d24",
   "main.py": "6ddbd2f704ed01c4daef2c5e1508b019c6b3b469b29741533b5edecefa5584bb",
   "marketplaces/base.py": "30ec23cde4b9c49ec134b3b923785b74f344608aef850036d0be734bec5c67c8",
-  "marketplaces/ozon.py": "9e7ecf2280d97d6e532ed93c314cb00f76ee4a45611b03b1ad7e9fba61ed37e1",
+  "marketplaces/ozon.py": "4923f9aaa1308a448d7f128bd2447e6b029a17309a68256d5e5ce741bfe91bb8",
   "marketplaces/registry.py": "ba228e3c6ec02c801738dfbd7dd562370962878cb5f8bc900dc8a640a1bde76f",
   "marketplaces/wb.py": "15c70830c890091e2f194114bfa748f89b5a860ca6af0be113df45fc3f0a1fb6",
   "marketplaces/yandex.py": "a6fbea48eefef7cedde1ac655d999c69e1587f68175c4ce57328959e112e0081",
@@ -81,5 +81,5 @@
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 139
+ "version": 140
 }

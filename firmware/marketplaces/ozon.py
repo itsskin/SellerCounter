@@ -106,6 +106,35 @@ _last_good_fbo = {}
 # что у FBS/FBO выше. None, если успешных значений ещё не было.
 _last_good_balance = {}
 
+# Валидация балансовой тождественности (см. _fetch_balance): closing_balance
+# обязан равняться opening_balance + accrued + payments (payments бывают
+# отрицательными — вывод средств). В реальных данных Ozon это тождество
+# держится точно до копейки изо дня в день, НО на границе суток (пока
+# Ozon доводит операции предыдущего дня) метод временно отдаёт
+# рассогласованный closing_balance — HW-наблюдение 2026-12-19: монитор
+# показал 35004.54, тогда как opening/accrued/payments того же ответа и
+# кабинет Ozon давали 32673.34. Такой переход на экран не показываем:
+# бросаем MarketplaceError, и fetch_daily_stats подставляет последнее
+# успешное значение (см. except ниже). Допуск 1 ₽ — поля округлены до
+# копеек, накопленная погрешность заведомо меньше.
+_BALANCE_IDENTITY_TOLERANCE = 1.0
+# Если тождество не сходится у одного магазина подряд _BALANCE_BAD_STREAK_LIMIT
+# раз (при опросе раз в 5 мин — час), перестаём валидировать и принимаем
+# значение как есть: упорное расхождение (баг Ozon или unexpected структура
+# ответа) не должно навечно замораживать строку баланса на вчерашней цифре.
+# Сбрасывается при первом же согласованном ответе.
+_BALANCE_BAD_STREAK_LIMIT = 12
+_balance_bad_streak = {}
+
+
+def _balance_money(obj):
+    """{value, currency_code} -> float; None, если поля нет или value не число."""
+    if not isinstance(obj, dict):
+        return None
+    try:
+        return float(obj.get("value", 0))
+    except (TypeError, ValueError):
+        return None
 
 
 # Лимит Ozon "request rate limit per second" (HTTP 429) прилетает даже при
@@ -363,13 +392,17 @@ class OzonClient(MarketplaceClient):
         Метод принимает период date_from/date_to (YYYY-MM-DD, максимум 30
         дней); баланс на КОНЕЦ периода — total.closing_balance. Для «сейчас»
         берём период в один день: date_from == date_to == сегодня (локальные
-        сутки, тот же timezone/day_offset, что и у остальных методов) —
-        opening_balance/начисления/выплаты за период нам не нужны.
+        сутки, тот же timezone/day_offset, что и у остальных методов).
 
-        Возвращает float (рубли). При валюте, отличной от RUB, — значение как
-        есть с предупреждением в консоль: проект везде предполагает рубли
-        (выручка/заказы), молча пересчитывать в рубли по курсу из воздуха
-        нельзя."""
+        Дополнительно сверяем балансовое тождество
+        closing == opening + accrued + payments (см. комментарий у
+        _BALANCE_IDENTITY_TOLERANCE): на границе суток Ozon временно отдаёт
+        рассогласованный closing_balance, и такое значение на экран не
+        показываем — бросаем MarketplaceError, fetch_daily_stats подставит
+        последнее успешное. Возвращает float (рубли). При валюте, отличной
+        от RUB, — значение как есть с предупреждением в консоль: проект
+        везде предполагает рубли (выручка/заказы), молча пересчитывать в
+        рубли по курсу из воздуха нельзя."""
         _, _, date_str = today_local_bounds(
             self.settings.get("timezone_offset_hours", 3),
             self.settings.get("day_offset", 0),
@@ -383,14 +416,51 @@ class OzonClient(MarketplaceClient):
         total = data.get("total")
         if total is None:
             total = (data.get("result") or {}).get("total")
-        closing = (total or {}).get("closing_balance") or {}
+        total = total or {}
+        closing = total.get("closing_balance") or {}
         currency = closing.get("currency_code", "RUB")
         if currency != "RUB":
             print("ozon: баланс в валюте %s — показываем как есть" % currency)
         try:
-            return float(closing.get("value", 0))
+            balance = float(closing.get("value", 0))
         except (TypeError, ValueError):
-            return 0.0
+            balance = 0.0
+
+        # Валидация тождества closing == opening + accrued + payments.
+        # Валидируем только если все слагаемые реально распарсились — при
+        # неожиданной структуре ответа (чего-то нет) сверять не с чем, тогда
+        # принимаем значение как раньше, без проверок.
+        opening = _balance_money(total.get("opening_balance"))
+        accrued = _balance_money(total.get("accrued"))
+        payments_raw = total.get("payments") or []
+        payments = 0.0
+        payments_ok = isinstance(payments_raw, list)
+        if payments_ok:
+            for p in payments_raw:
+                v = _balance_money(p)
+                if v is None:
+                    payments_ok = False
+                    break
+                payments += v
+        if opening is not None and accrued is not None and payments_ok:
+            expected = opening + accrued + payments
+            if abs(balance - expected) > _BALANCE_IDENTITY_TOLERANCE:
+                streak = _balance_bad_streak.get(self.key, 0) + 1
+                _balance_bad_streak[self.key] = streak
+                if streak < _BALANCE_BAD_STREAK_LIMIT:
+                    raise MarketplaceError(
+                        "баланс рассогласован: closing %.2f != opening %.2f + accrued %.2f + payments %.2f"
+                        % (balance, opening, accrued, payments)
+                    )
+                if streak == _BALANCE_BAD_STREAK_LIMIT:
+                    print(
+                        "ozon: тождество баланса не сходится %d раз подряд — "
+                        "больше не валидирую, принимаю как есть (closing %.2f != %.2f)"
+                        % (streak, balance, expected)
+                    )
+            else:
+                _balance_bad_streak[self.key] = 0
+        return balance
 
 
 def _sum_postings(postings):
