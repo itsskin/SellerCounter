@@ -134,6 +134,25 @@ def _post_json(url, headers, body):
             time.sleep_ms(int(wait * 1000))
 
 
+def debug_balance_total(client_id, api_key, date_str):
+    """Диагностика: запросить /v1/finance/balance за ОДИН день и вернуть
+    сырой объект `total` (opening_balance / closing_balance и все поля, что
+    отдал Ozon) БЕЗ обработки. Нужен веб-эндпоинту /api/debug/ozon-balance,
+    чтобы сравнивать баланс по соседним дням и разбирать расхождения на
+    границе суток (почему в начале нового дня сумма "уезжает")."""
+    headers = {
+        "Client-Id": client_id,
+        "Api-Key": api_key,
+        "Content-Type": "application/json",
+    }
+    body = {"date_from": date_str, "date_to": date_str}
+    data = _post_json(BALANCE_URL, headers, body)
+    total = data.get("total")
+    if total is None:
+        total = (data.get("result") or {}).get("total")
+    return total
+
+
 def _fetch_fbs_pages(headers, since_iso, to_iso):
     """Все отправления FBS за окно (v4: страницы по FBS_LIST_LIMIT через
     cursor, не больше FBS_MAX_PAGES страниц — до 500 отправлений)."""

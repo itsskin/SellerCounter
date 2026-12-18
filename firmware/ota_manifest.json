@@ -50,7 +50,7 @@
   "lib/umidiparser/umidiparser.py": "b7278ef13ede07ea64c9023e2df50aca0a44359e7c11bebd2b36ed6558cc0d24",
   "main.py": "6ddbd2f704ed01c4daef2c5e1508b019c6b3b469b29741533b5edecefa5584bb",
   "marketplaces/base.py": "30ec23cde4b9c49ec134b3b923785b74f344608aef850036d0be734bec5c67c8",
-  "marketplaces/ozon.py": "0ecf23c4fcf734a0bf72ec4aa602a2d9584dd70b9781afdaf1bc79a49d994a22",
+  "marketplaces/ozon.py": "9e7ecf2280d97d6e532ed93c314cb00f76ee4a45611b03b1ad7e9fba61ed37e1",
   "marketplaces/registry.py": "ba228e3c6ec02c801738dfbd7dd562370962878cb5f8bc900dc8a640a1bde76f",
   "marketplaces/wb.py": "15c70830c890091e2f194114bfa748f89b5a860ca6af0be113df45fc3f0a1fb6",
   "marketplaces/yandex.py": "a6fbea48eefef7cedde1ac655d999c69e1587f68175c4ce57328959e112e0081",
@@ -72,7 +72,7 @@
   "stats_engine.py": "c9b79b56e0b4b883fc44ec8f565f75ae9896e438130f29d95eb2960d31487e63",
   "utils/http.py": "de8f3b5a2bc492757b5fc041020e369a3fb850556d54b24dc770263f6bf4b218",
   "utils/time_sync.py": "01ceb2b3b2eae1717eef3728c3715992769217f26646ccd3f25392c89842fff9",
-  "web_server.py": "34b471b71ece1e2f4db4e167022fa9657d4a3b533ed67f1f533fedf2eddddf4d",
+  "web_server.py": "e768b3060ee871abe4a6992bca22fd13675a95f58b2e10278e6a5945aeea55b3",
   "wifi_manager.py": "3a216ced720cb0bff1546871b62f55d5bcca0cdee2ff6b6586013edbc5fe026f",
   "www/app.js": "3cbfd145d608cf2f563fa3da77afa0c25838e8531463811ac89e3e4478875f5a",
   "www/index.html": "9a99d4111d1408e7c802f958eba5911e8b5d383a32522026cd9187435d6d489d",
@@ -81,5 +81,5 @@
   "www/main.js": "acdceabe9c4cddd8465c25a55c16cfc4a20d3fb6b5f75edc420c3148fc19ec6e",
   "www/style.css": "d33b09104c97a980449bd3ffabe81f5f5eec48bf18c5d244d340963595f1c560"
  },
- "version": 138
+ "version": 139
 }

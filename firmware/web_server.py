@@ -161,6 +161,47 @@ async def api_state(request):
     return data
 
 
+@app.route("/api/debug/ozon-balance")
+async def api_debug_ozon_balance(request):
+    """Диагностика баланса Ozon: сырой `total` (opening/closing_balance и все
+    поля) из /v1/finance/balance за последние N дней (сегодня, вчера, ...).
+    Позволяет сравнить соседние дни и разобрать, почему баланс "уезжает" на
+    границе суток. days=N в query — сколько дней (по умолчанию 4, максимум
+    10). Ключи Ozon при этом некуда не утекают: запрос уходит с платы, в
+    ответе только суммы."""
+    import marketplaces.ozon as ozon_mod
+    from utils.time_sync import today_local_bounds
+
+    cfg = _state["cfg"]
+    shop = None
+    for entry in cfg["marketplaces"]:
+        if entry.get("id") == "ozon" and entry.get("api_key"):
+            shop = entry
+            break
+    if shop is None:
+        return {"ok": False, "error": "Ozon не настроен"}, 400
+
+    tz = cfg.get("timezone_offset_hours", 3)
+    try:
+        days = int(request.args.get("days", "4"))
+    except (TypeError, ValueError):
+        days = 4
+    days = max(1, min(days, 10))
+
+    out = []
+    for offset in range(days):
+        _, _, date_str = today_local_bounds(tz, -offset)
+        try:
+            total = ozon_mod.debug_balance_total(shop["client_id"], shop["api_key"], date_str)
+            out.append({"date": date_str, "total": total})
+        except Exception as exc:
+            out.append({"date": date_str, "error": str(exc)[:150]})
+        # Пауза между запросами к одной площадке (не словить 429) и заодно
+        # отдать управление event loop, чтобы кормить watchdog.
+        await asyncio.sleep_ms(300)
+    return {"ok": True, "days": out}
+
+
 @app.route("/api/wifi", methods=["POST"])
 async def api_wifi(request):
     body = request.json or {}
